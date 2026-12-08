@@ -50,6 +50,8 @@ table.g th,table.g td{border-top:1px solid #eee5d6;padding:5px 6px;text-align:ce
 table.g th{background:#fbf8f2;font-weight:700;color:#333}
 table.g td.r{text-align:left;font-weight:600;white-space:nowrap;padding-left:12px;width:150px;position:sticky;left:0;background:#fff;z-index:1}
 table.g tr.calc td.r{background:#fbf8f2}
+table.g tr.sub td.r{padding-left:26px;font-weight:500}
+table.g tr.grp td{padding-top:8px;padding-bottom:2px;border-top:1px solid #eee5d6}
 table.g input{width:72px;text-align:center;padding:5px 4px}
 table.g tr.calc td{background:#fbf8f2;font-weight:700}
 table.g td.tot{background:#f4eee4;font-weight:800}
@@ -136,7 +138,7 @@ const SERV=SERVICIOS.find(x=>x.c===COD);
 const $=s=>document.querySelector(s);
 const LS='capHumHGR_'+COD;
 const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-const vacioT=()=>TURNOS.map(()=>({b:'',e:'',c:'',n:''}));
+const vacioT=()=>TURNOS.map(()=>({b:'',f:'',h:'',m:'',e:'',c:'',n:''}));
 function catsServicio(){return CATEGORIAS.filter(n=>!PERMITIDAS||PERMITIDAS.includes(n));}
 function formServicio(){return FORM_FIJA.filter(n=>!PERMF||PERMF.includes(n));}
 const vacioF=()=>TURNOS.map(()=>'');
@@ -158,16 +160,20 @@ function normalizar(e){
 
 /* ================== CÁLCULOS ================== */
 const N=v=>(v===''||v==null||!isFinite(Number(v)))?null:Number(v);
-function calcTurno(g){const b=N(g.b),e=N(g.e),c=N(g.c),n=N(g.n);
-  const hay=b!==null||e!==null||c!==null; const ex=hay?(b||0)+(e||0)+(c||0):null;
-  return {b,e,c,ex,n,falt:(n!==null&&ex!==null)?n-ex:(n!==null?n:null),ocup:(n&&ex!==null)?ex/n:null};}
+// Eventuales = Confianza (f) + Homologados (h) + Formalizados (m) + Otros eventuales (e). Existentes = Base + Eventuales + Comisionados.
+function calcTurno(g){const b=N(g.b),f=N(g.f),h=N(g.h),m=N(g.m),e=N(g.e),c=N(g.c),n=N(g.n);
+  const hayEv=f!==null||h!==null||m!==null||e!==null; const ev=hayEv?(f||0)+(h||0)+(m||0)+(e||0):null;
+  const hay=b!==null||hayEv||c!==null; const ex=hay?(b||0)+(ev||0)+(c||0):null;
+  return {b,f,h,m,e,ev,c,ex,n,falt:(n!==null&&ex!==null)?n-ex:(n!==null?n:null),ocup:(n&&ex!==null)?ex/n:null};}
 function calcCat(cat){const ts=cat.t.map(calcTurno);const sum=k=>{let s=null;ts.forEach(x=>{if(x[k]!==null)s=(s||0)+x[k];});return s;};
-  const tot={b:sum('b'),e:sum('e'),c:sum('c'),ex:sum('ex'),n:sum('n')};
+  const tot={b:sum('b'),f:sum('f'),h:sum('h'),m:sum('m'),e:sum('e'),ev:sum('ev'),c:sum('c'),ex:sum('ex'),n:sum('n')};
   // Faltante = suma de lo que falta en cada turno (el excedente de un turno no cubre el déficit de otro)
   let f=null,x=null;ts.forEach(t=>{if(t.n!==null){const d=t.n-(t.ex||0);f=(f||0)+Math.max(d,0);x=(x||0)+Math.max(-d,0);}});
-  tot.falt=f;tot.exc=x;tot.ocup=(tot.n&&tot.ex!==null)?tot.ex/tot.n:null; return {ts,tot};}
+  // % de ocupación: sólo con los turnos que tienen Necesidad capturada (si no, se inflaría).
+  let exN=null;ts.forEach(t=>{if(t.n!==null&&t.ex!==null)exN=(exN||0)+t.ex;});tot.exN=exN;
+  tot.falt=f;tot.exc=x;tot.ocup=(tot.n&&exN!==null)?exN/tot.n:null; return {ts,tot};}
 function totTxt(t){if(t.falt===null)return '—';return t.exc?`${t.falt} (+${t.exc} exc.)`:String(t.falt);}
-function catCompleta(cat){if(cat.noAplica)return true;return cat.t.some(g=>['b','e','c','n'].some(k=>N(g[k])!==null));}
+function catCompleta(cat){if(cat.noAplica)return true;return cat.t.some(g=>['b','f','h','m','e','c','n'].some(k=>N(g[k])!==null));}
 function fmtPct(x){return x===null?'—':(Math.round(x*1000)/10).toFixed(1)+' %';}
 function fmtN(x){return x===null?'—':String(x);}
 function faltTxt(f){if(f===null)return '—';if(f>0)return f;if(f<0)return '+'+(-f)+' exc.';return 0;}
@@ -213,7 +219,7 @@ function htmlDatos(){const m=estado.meta;
 function htmlCap(){
   let h=`<h2>Capital humano por turno</h2><div class="sub">Número de personas por tipo de personal y turno</div>
   ${(window._cargado&&!estado.cats.length)?'<div class="aviso err">A su servicio todavía no se le han asignado tipos de personal. Comuníquese con la Subdirección de Planeación y Calidad.</div>':''}
-  <div class="aviso">Aquí aparecen sólo los tipos de personal que corresponden a su servicio; si falta alguno, avise a la Subdirección de Planeación y Calidad. Para cada turno anote cuántas personas tiene por tipo de contratación (<b>Base</b>, <b>Eventuales</b>, <b>Comisionados a la unidad</b>) y cuántas necesita (<b>Necesidad</b>). La app calcula <b>Existentes</b>, <b>Faltante</b> y <b>% de ocupación</b>. Anote 0 cuando no haya personal; deje en blanco sólo si no tiene el dato. Si un tipo de personal no corresponde a su servicio, marque <b>No aplica</b>.</div>`;
+  <div class="aviso">Aquí aparecen sólo los tipos de personal que corresponden a su servicio; si falta alguno, avise a la Subdirección de Planeación y Calidad. Para cada turno anote cuántas personas tiene por tipo de contratación: <b>Base</b>; <b>Eventuales</b> desglosados en Confianza, Homologados, Formalizados y Otros eventuales (todos son eventuales ante Hacienda); y <b>Comisionados a la unidad</b>, y cuántas necesita (<b>Necesidad</b>). La app calcula <b>Existentes</b>, <b>Faltante</b> y <b>% de ocupación</b>. Anote 0 cuando no haya personal; deje en blanco sólo si no tiene el dato. Si un tipo de personal no corresponde a su servicio, marque <b>No aplica</b>.</div>`;
   estado.cats.forEach((cat,ci)=>{h+=htmlCat(cat,ci);});
 
   return h;}
@@ -221,11 +227,14 @@ const ESP_CAT='Médicos especialistas';
 // Especialidades del catálogo SINERHIAS (11.50.1 y 11.50.3); las que no estén se agregan como «Otra especialidad».
 const ESPECIALIDADES=['Anestesiología','Anatomía patológica','Angiología (vascular periférico)','Alergología','Cardiología','Cirugía general','Cirugía plástica y reconstructiva','Coloproctología','Dermatología','Endocrinología','Epidemiología','Gastroenterología','Genética','Geriatría','Ginecología y obstetricia','Hematología','Infectología','Medicina de urgencias','Medicina física y rehabilitación','Medicina interna','Nefrología','Neumología','Neurología','Oftalmología','Oncología','Ortopedia','Otorrinolaringología','Pediatría','Psiquiatría','Radiología','Reumatología','Traumatología','Urología'];
 function sumarEsp(cat){if(!cat.esp||!cat.esp.length)return;
-  cat.t=TURNOS.map((_,ti)=>{const o={};['b','e','c','n'].forEach(k=>{let v=null;cat.esp.forEach(x=>{const n=N(x.t[ti][k]);if(n!==null)v=(v||0)+n;});o[k]=v===null?'':String(v);});return o;});}
+  cat.t=TURNOS.map((_,ti)=>{const o={};['b','f','h','m','e','c','n'].forEach(k=>{let v=null;cat.esp.forEach(x=>{const n=N(x.t[ti][k]);if(n!==null)v=(v||0)+n;});o[k]=v===null?'':String(v);});return o;});}
 function gridHTML(g,key,editable){const r=calcCat(g);
   let h=`<div class="tabla-scroll"><table class="g"><thead><tr><th></th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
-  const fila=(k,et)=>`<tr><td class="r">${et}</td>${g.t.map((x,ti)=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-g="${key}" data-t="${ti}" data-k="${k}" value="${esc(x[k])}" ${editable?'':'disabled title="Se calcula con el desglose por especialidad"'}></td>`).join('')}<td class="tot" data-tot="${key}|${k}">${fmtN(r.tot[k])}</td></tr>`;
-  h+=fila('b','Base')+fila('e','Eventuales')+fila('c','Comisionados a la unidad');
+  const fila=(k,et,sub)=>`<tr${sub?' class="sub"':''}><td class="r">${et}</td>${g.t.map((x,ti)=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-g="${key}" data-t="${ti}" data-k="${k}" value="${esc(x[k])}" ${editable?'':'disabled title="Se calcula con el desglose por especialidad"'}></td>`).join('')}<td class="tot" data-tot="${key}|${k}">${fmtN(r.tot[k])}</td></tr>`;
+  const calc=(k,et)=>`<tr class="calc"><td class="r">${et}</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|${k}">${fmtN(x[k])}</td>`).join('')}<td class="tot" data-tot="${key}|${k}">${fmtN(r.tot[k])}</td></tr>`;
+  h+=fila('b','Base')+`<tr class="grp"><td class="r">Eventuales:</td><td colspan="${TURNOS.length+1}"></td></tr>`
+    +fila('f','· Confianza',1)+fila('h','· Homologados',1)+fila('m','· Formalizados',1)+fila('e','· Otros eventuales',1)
+    +calc('ev','Eventuales total')+fila('c','Comisionados a la unidad');
   h+=`<tr class="calc"><td class="r">Existentes total</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|ex">${fmtN(x.ex)}</td>`).join('')}<td class="tot" data-tot="${key}|ex">${fmtN(r.tot.ex)}</td></tr>`;
   h+=fila('n','Necesidad');
   h+=`<tr class="calc"><td class="r">Faltante</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|falt" class="${x.falt>0?'falta':(x.falt<0?'exc':'')}">${faltTxt(x.falt)}</td>`).join('')}<td class="tot ${r.tot.falt>0?'falta':''}" data-tot="${key}|falt">${totTxt(r.tot)}</td></tr>`;
@@ -233,8 +242,8 @@ function gridHTML(g,key,editable){const r=calcCat(g);
   return h+`</tbody></table></div>`;}
 function refrescarGrid(g,key){const r=calcCat(g);
   r.ts.forEach((x,ti)=>{const s=(k,v,cls)=>{const td=document.querySelector(`[data-cx="${key}|${ti}|${k}"]`);if(td){td.textContent=v;if(cls!==undefined)td.className=cls;}};
-    s('ex',fmtN(x.ex));s('falt',faltTxt(x.falt),x.falt>0?'falta':(x.falt<0?'exc':''));s('ocup',fmtPct(x.ocup));});
-  ['b','e','c','ex','n'].forEach(k=>{const td=document.querySelector(`[data-tot="${key}|${k}"]`);if(td)td.textContent=fmtN(r.tot[k]);});
+    s('ev',fmtN(x.ev));s('ex',fmtN(x.ex));s('falt',faltTxt(x.falt),x.falt>0?'falta':(x.falt<0?'exc':''));s('ocup',fmtPct(x.ocup));});
+  ['b','f','h','m','e','ev','c','ex','n'].forEach(k=>{const td=document.querySelector(`[data-tot="${key}|${k}"]`);if(td)td.textContent=fmtN(r.tot[k]);});
   const tf=document.querySelector(`[data-tot="${key}|falt"]`);if(tf){tf.textContent=totTxt(r.tot);tf.className='tot '+(r.tot.falt>0?'falta':'');}
   const to=document.querySelector(`[data-tot="${key}|ocup"]`);if(to)to.textContent=fmtPct(r.tot.ocup);}
 function htmlCat(cat,ci){const r=calcCat(cat);const comp=catCompleta(cat);const esEsp=cat.nombre===ESP_CAT;const tieneEsp=esEsp&&cat.esp&&cat.esp.length;
@@ -287,21 +296,21 @@ function htmlForm(){
 
 function resumen(turno){ // turno: -1 = todos
   return estado.cats.filter(c=>!c.noAplica&&catCompleta(c)).map(c=>{const r=calcCat(c);let x;
-    if(turno<0)x=r.tot;else{const t=r.ts[turno];const d=t.n!==null?t.n-(t.ex||0):null;x=Object.assign({},t,{falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});}
+    if(turno<0)x=r.tot;else{const t=r.ts[turno];const d=t.n!==null?t.n-(t.ex||0):null;x=Object.assign({},t,{falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0),exN:t.n!==null?t.ex:null});}
     const out=[Object.assign({nombre:c.nombre,detalle:c.nombre==='Otros'?(c.detalle||''):''},x)];
     (c.esp||[]).forEach(e=>{const re=calcCat(e);let y;if(turno<0)y=re.tot;else{const t=re.ts[turno];const d=t.n!==null?t.n-(t.ex||0):null;y=Object.assign({},t,{falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});}
       out.push(Object.assign({nombre:'   · '+e.nombre,sub:true},y));});
     return out;}).flat();}
 function htmlRes(){const tsel=window._tRes??-1;const rows=resumen(tsel);
   const s=k=>{let v=null;rows.filter(r=>!r.sub).forEach(r=>{if(r[k]!==null&&r[k]!==undefined)v=(v||0)+r[k];});return v;};
-  const T={b:s('b'),e:s('e'),c:s('c'),ex:s('ex'),n:s('n'),falt:s('falt'),exc:s('exc')};T.ocup=(T.n&&T.ex!==null)?T.ex/T.n:null;
+  const T={b:s('b'),f:s('f'),h:s('h'),m:s('m'),e:s('e'),ev:s('ev'),c:s('c'),ex:s('ex'),n:s('n'),falt:s('falt'),exc:s('exc'),exN:s('exN')};T.ocup=(T.n&&T.exN!==null)?T.exN/T.n:null;
   let h=`<h2>Resumen del servicio</h2><div class="sub">${esc(SERV?SERV.n:'')} · ${esc(estado.meta.responsable||'—')} · ${esc(estado.meta.fecha||'')}</div>
   <div class="fil no-print"><label>Turno:</label><select id="selTurnoRes"><option value="-1">Todos los turnos</option>${TURNOS.map((t,i)=>`<option value="${i}" ${i===tsel?'selected':''}>${t}</option>`).join('')}</select>
   <span style="flex:1"></span><button class="btn" onclick="window.print()">🖨 Imprimir</button></div>
-  <table class="res"><thead><tr><th>Tipo de personal</th><th>Base</th><th>Eventuales</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th></tr></thead><tbody>`;
-  if(!rows.length)h+=`<tr><td colspan="8" style="color:var(--gris)">Aún no hay datos capturados.</td></tr>`;
-  rows.forEach(r=>{h+=`<tr${r.sub?' style="color:#555;font-size:13px"':''}><td${r.sub?' style="padding-left:26px"':''}>${esc(r.nombre.trim())}${r.detalle?` <small style="color:var(--gris)">(${esc(r.detalle)})</small>`:''}</td><td>${fmtN(r.b)}</td><td>${fmtN(r.e)}</td><td>${fmtN(r.c)}</td><td><b>${fmtN(r.ex)}</b></td><td>${fmtN(r.n)}</td><td class="${r.falt>0?'falta':''}">${totTxt(r)}</td><td>${fmtPct(r.ocup)}</td></tr>`;});
-  if(rows.length)h+=`<tr class="total"><td>Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.e)}</td><td>${fmtN(T.c)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${totTxt(T)}</td><td>${fmtPct(T.ocup)}</td></tr>`;
+  <table class="res"><thead><tr><th>Tipo de personal</th><th>Base</th><th>Confianza</th><th>Homologados</th><th>Formalizados</th><th>Otros eventuales</th><th>Eventuales total</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th></tr></thead><tbody>`;
+  if(!rows.length)h+=`<tr><td colspan="12" style="color:var(--gris)">Aún no hay datos capturados.</td></tr>`;
+  rows.forEach(r=>{h+=`<tr${r.sub?' style="color:#555;font-size:13px"':''}><td${r.sub?' style="padding-left:26px"':''}>${esc(r.nombre.trim())}${r.detalle?` <small style="color:var(--gris)">(${esc(r.detalle)})</small>`:''}</td><td>${fmtN(r.b)}</td><td>${fmtN(r.f)}</td><td>${fmtN(r.h)}</td><td>${fmtN(r.m)}</td><td>${fmtN(r.e)}</td><td><b>${fmtN(r.ev)}</b></td><td>${fmtN(r.c)}</td><td><b>${fmtN(r.ex)}</b></td><td>${fmtN(r.n)}</td><td class="${r.falt>0?'falta':''}">${totTxt(r)}</td><td>${fmtPct(r.ocup)}</td></tr>`;});
+  if(rows.length)h+=`<tr class="total"><td>Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.f)}</td><td>${fmtN(T.h)}</td><td>${fmtN(T.m)}</td><td>${fmtN(T.e)}</td><td>${fmtN(T.ev)}</td><td>${fmtN(T.c)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${totTxt(T)}</td><td>${fmtPct(T.ocup)}</td></tr>`;
   h+=`</tbody></table>`;
   const pend=estado.cats.filter(c=>!catCompleta(c)).map(c=>c.nombre);
   if(pend.length)h+=`<div class="aviso">Tipos de personal sin capturar ni marcar «No aplica»: ${pend.map(esc).join(', ')}.</div>`;
@@ -327,13 +336,13 @@ function enlazar(){const m=$('#main');
   m.querySelectorAll('[data-addesp]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.addesp,cat=estado.cats[ci];const sel=$('#selEsp'+ci);
     let n=sel.value==='__otra'?$('#txtEsp'+ci).value.trim():sel.value;if(!n)return;
     cat.esp=cat.esp||[];if(cat.esp.some(x=>x.nombre.toLowerCase()===n.toLowerCase())){alert('Esa especialidad ya está registrada.');return;}
-    const tenia=cat.t.some(g=>['b','e','c','n'].some(k=>N(g[k])!==null));
+    const tenia=cat.t.some(g=>['b','f','h','m','e','c','n'].some(k=>N(g[k])!==null));
     if(!cat.esp.length&&tenia&&!confirm('Ya capturó números en el total de Médicos especialistas. Al desglosar por especialidad, el total se calculará con las especialidades y esos números se reemplazarán. ¿Continuar?'))return;
     cat.esp.push({nombre:n,t:vacioT()});sumarEsp(cat);cat.noAplica=false;cambio();pintar();document.getElementById('cat'+ci).scrollIntoView({block:'start'});});
   m.querySelectorAll('[data-delesp]').forEach(b=>b.onclick=()=>{const [ci,ei]=b.dataset.delesp.split('-').map(Number);const cat=estado.cats[ci];
     if(!confirm('¿Quitar «'+cat.esp[ei].nombre+'» y sus datos?'))return;cat.esp.splice(ei,1);if(cat.esp.length)sumarEsp(cat);else cat.t=vacioT();cambio();pintar();});
   m.querySelectorAll('[data-na]').forEach(c=>c.onchange=()=>{const cat=estado.cats[+c.dataset.na];
-    if(c.checked&&cat.t.some(g=>['b','e','c','n'].some(k=>N(g[k])!==null))&&!confirm('Este tipo de personal tiene datos. ¿Marcarlo como «No aplica»? Los datos se conservan pero no se tomarán en cuenta.')){c.checked=false;return;}
+    if(c.checked&&cat.t.some(g=>['b','f','h','m','e','c','n'].some(k=>N(g[k])!==null))&&!confirm('Este tipo de personal tiene datos. ¿Marcarlo como «No aplica»? Los datos se conservan pero no se tomarán en cuenta.')){c.checked=false;return;}
     cat.noAplica=c.checked;cambio();pintar();});
   m.querySelectorAll('[data-otros]').forEach(i=>i.oninput=()=>{estado.cats[+i.dataset.otros].detalle=i.value;cambio();});
   m.querySelectorAll('[data-delcat]').forEach(b=>b.onclick=()=>{if(!confirm('¿Quitar este tipo de personal y sus datos?'))return;estado.cats.splice(+b.dataset.delcat,1);cambio();pintar();});

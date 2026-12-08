@@ -110,22 +110,22 @@ function filas(){
   const out=[];
   (DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;
     (e.cats||[]).forEach(c=>{if(c.noAplica)return;
-      (c.t||[]).forEach((g,ti)=>{const b=N(g.b),ev=N(g.e),co=N(g.c),n=N(g.n);
-        if(b===null&&ev===null&&co===null&&n===null)return;
-        const ex=(b===null&&ev===null&&co===null)?null:(b||0)+(ev||0)+(co||0);
+      (c.t||[]).forEach((g,ti)=>{const b=N(g.b),cf=N(g.f),ho=N(g.h),fo=N(g.m),ot=N(g.e),co=N(g.c),n=N(g.n);const hayEv=cf!==null||ho!==null||fo!==null||ot!==null,ev=hayEv?(cf||0)+(ho||0)+(fo||0)+(ot||0):null;
+        if(b===null&&!hayEv&&co===null&&n===null)return;
+        const ex=(b===null&&!hayEv&&co===null)?null:(b||0)+(ev||0)+(co||0);
         const d=n===null?null:n-(ex||0);
-        out.push({c:s.c,serv:s.n,sub:s.sub,cat:c.nombre,otros:c.nombre==='Otros'?(c.detalle||''):'',ti,turno:TURNOS[ti],b,e:ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});
+        out.push({c:s.c,serv:s.n,sub:s.sub,cat:c.nombre,otros:c.nombre==='Otros'?(c.detalle||''):'',ti,turno:TURNOS[ti],b,f:cf,h:ho,m:fo,e:ot,ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});
   return out;}
-function espFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.cats||[]).forEach(c=>{if(c.noAplica||!c.esp)return;c.esp.forEach(x=>{(x.t||[]).forEach((g,ti)=>{const b=N(g.b),ev=N(g.e),co=N(g.c),n=N(g.n);
-  if(b===null&&ev===null&&co===null&&n===null)return;const ex=(b===null&&ev===null&&co===null)?null:(b||0)+(ev||0)+(co||0);const d=n===null?null:n-(ex||0);
-  out.push({c:s.c,serv:s.n,sub:s.sub,esp:x.nombre,ti,turno:TURNOS[ti],b,e:ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});});return out;}
+function espFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.cats||[]).forEach(c=>{if(c.noAplica||!c.esp)return;c.esp.forEach(x=>{(x.t||[]).forEach((g,ti)=>{const b=N(g.b),cf=N(g.f),ho=N(g.h),fo=N(g.m),ot=N(g.e),co=N(g.c),n=N(g.n);const hayEv=cf!==null||ho!==null||fo!==null||ot!==null,ev=hayEv?(cf||0)+(ho||0)+(fo||0)+(ot||0):null;
+  if(b===null&&!hayEv&&co===null&&n===null)return;const ex=(b===null&&!hayEv&&co===null)?null:(b||0)+(ev||0)+(co||0);const d=n===null?null:n-(ex||0);
+  out.push({c:s.c,serv:s.n,sub:s.sub,esp:x.nombre,ti,turno:TURNOS[ti],b,f:cf,h:ho,m:fo,e:ot,ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});});return out;}
 function fijaFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.fcap||[]).forEach(f=>{(f.t||[]).forEach((v,ti)=>{const n=N(v);if(n===null)return;out.push({c:s.c,serv:s.n,sub:s.sub,tipo:f.nombre,ti,turno:TURNOS[ti],num:n});});});});return out;}
 function formFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.form||[]).forEach(f=>{if(!f.tipo&&N(f.num)===null)return;out.push({c:s.c,serv:s.n,sub:s.sub,...f,num:N(f.num)});});});return out;}
 function filtro(r){const fs=$('#fSub').value,fv=$('#fServ').value,ft=$('#fTurno').value;
   return (!fs||r.sub===fs)&&(!fv||r.c===fv)&&(ft===''||ft==null||String(r.ti)===ft||r.turno===TURNOS[+ft]);}
 function servFiltrados(){const fs=$('#fSub').value,fv=$('#fServ').value;return DATA.servicios.filter(s=>(!fs||s.sub===fs)&&(!fv||s.c===fv));}
 function sumar(rows){const s=k=>{let v=null;rows.forEach(r=>{if(r[k]!==null&&r[k]!==undefined)v=(v||0)+r[k];});return v;};
-  const t={b:s('b'),e:s('e'),co:s('co'),ex:s('ex'),n:s('n'),falt:s('falt'),exc:s('exc')};t.ocup=ocup(t.ex,t.n);return t;}
+  const t={b:s('b'),f:s('f'),h:s('h'),m:s('m'),e:s('e'),ev:s('ev'),co:s('co'),ex:s('ex'),n:s('n'),falt:s('falt'),exc:s('exc')};let exN=null;rows.forEach(r=>{if(r.n!==null&&r.ex!==null)exN=(exN||0)+r.ex;});t.ocup=ocup(exN,t.n);return t;} // % sólo con filas que tienen Necesidad
 function ordenCats(rows){const extra=[...new Set(rows.map(r=>r.cat))].filter(c=>!CATEGORIAS.includes(c)).sort();return CATEGORIAS.concat(extra);}
 const faltCel=t=>t.falt===null?'—':(t.exc?`${t.falt} <small style="color:#8a5a00">(+${t.exc} exc.)</small>`:String(t.falt));
 
@@ -143,18 +143,18 @@ function pintar(){
   const ft=$('#fTurno').value, lt=ft===''?'Todos los turnos':TURNOS[+ft];
   let h='';
   if(tab==='tipo'){
-    h=`<h2>Concentrado por tipo de personal</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())}</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo de personal</th><th>Base</th><th>Eventuales</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th></tr></thead><tbody>`;
+    h=`<h2>Concentrado por tipo de personal</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())}</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo de personal</th><th>Base</th><th>Confianza</th><th>Homologados</th><th>Formalizados</th><th>Otros eventuales</th><th>Eventuales total</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th></tr></thead><tbody>`;
     ordenCats(R).forEach(c=>{const rr=R.filter(r=>r.cat===c);const t=sumar(rr);
-      h+=`<tr><td class="l">${esc(c)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.e)}</td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td></tr>`;});
-    h+=`<tr class="total"><td class="l">Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.e)}</td><td>${fmtN(T.co)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${faltCel(T)}</td><td>${fmtPct(T.ocup)}</td></tr></tbody></table></div>
-    <div class="aviso">Cada servicio captura sólo los tipos de personal que tiene asignados en la hoja «Asignacion». Faltante = suma de lo que falta en cada turno: el excedente de un turno no cubre el déficit de otro (el excedente se muestra aparte). «—» = sin dato.</div>`;}
+      h+=`<tr><td class="l">${esc(c)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.f)}</td><td>${fmtN(t.h)}</td><td>${fmtN(t.m)}</td><td>${fmtN(t.e)}</td><td><b>${fmtN(t.ev)}</b></td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td></tr>`;});
+    h+=`<tr class="total"><td class="l">Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.f)}</td><td>${fmtN(T.h)}</td><td>${fmtN(T.m)}</td><td>${fmtN(T.e)}</td><td><b>${fmtN(T.ev)}</b></td><td>${fmtN(T.co)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${faltCel(T)}</td><td>${fmtPct(T.ocup)}</td></tr></tbody></table></div>
+    <div class="aviso">Eventuales total = Confianza + Homologados + Formalizados + Otros eventuales (todos son eventuales ante Hacienda). Cada servicio captura sólo los tipos de personal que tiene asignados en la hoja «Asignacion». Faltante = suma de lo que falta en cada turno: el excedente de un turno no cubre el déficit de otro (el excedente se muestra aparte). «—» = sin dato.</div>`;}
   if(tab==='esp'){
     const E=espFilas().filter(filtro);const nombres=[...new Set(E.map(r=>r.esp))].sort((a,b)=>a.localeCompare(b,'es'));const TE=sumar(E);
-    h=`<h2>Médicos especialistas por especialidad</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())} · incluye subespecialidades registradas por los servicios</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Especialidad</th><th>Base</th><th>Eventuales</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th><th>Servicios</th></tr></thead><tbody>`;
+    h=`<h2>Médicos especialistas por especialidad</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())} · incluye subespecialidades registradas por los servicios</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Especialidad</th><th>Base</th><th>Confianza</th><th>Homologados</th><th>Formalizados</th><th>Otros eventuales</th><th>Eventuales total</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th><th>Servicios</th></tr></thead><tbody>`;
     nombres.forEach(n=>{const rr=E.filter(r=>r.esp===n),t=sumar(rr);const sv=[...new Set(rr.map(r=>r.serv.replace(/^Jefatura de /,'')))].join(', ');
-      h+=`<tr><td class="l">${esc(n)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.e)}</td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td><td class="l" style="font-size:12.5px">${esc(sv)}</td></tr>`;});
-    if(!nombres.length)h+=`<tr><td colspan="9">Ningún servicio ha desglosado especialidades.</td></tr>`;
-    else h+=`<tr class="total"><td class="l">Total</td><td>${fmtN(TE.b)}</td><td>${fmtN(TE.e)}</td><td>${fmtN(TE.co)}</td><td>${fmtN(TE.ex)}</td><td>${fmtN(TE.n)}</td><td>${faltCel(TE)}</td><td>${fmtPct(TE.ocup)}</td><td></td></tr>`;
+      h+=`<tr><td class="l">${esc(n)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.f)}</td><td>${fmtN(t.h)}</td><td>${fmtN(t.m)}</td><td>${fmtN(t.e)}</td><td><b>${fmtN(t.ev)}</b></td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td><td class="l" style="font-size:12.5px">${esc(sv)}</td></tr>`;});
+    if(!nombres.length)h+=`<tr><td colspan="13">Ningún servicio ha desglosado especialidades.</td></tr>`;
+    else h+=`<tr class="total"><td class="l">Total</td><td>${fmtN(TE.b)}</td><td>${fmtN(TE.f)}</td><td>${fmtN(TE.h)}</td><td>${fmtN(TE.m)}</td><td>${fmtN(TE.e)}</td><td><b>${fmtN(TE.ev)}</b></td><td>${fmtN(TE.co)}</td><td>${fmtN(TE.ex)}</td><td>${fmtN(TE.n)}</td><td>${faltCel(TE)}</td><td>${fmtPct(TE.ocup)}</td><td></td></tr>`;
     h+=`</tbody></table></div><div class="aviso">Sólo incluye a los servicios que desglosaron sus Médicos especialistas por especialidad; el total puede ser menor al de «Médicos especialistas» en el concentrado.</div>`;}
   if(tab==='turno'){
     const RR=filas().filter(r=>{const fs=$('#fSub').value,fv=$('#fServ').value;return (!fs||r.sub===fs)&&(!fv||r.c===fv);});
@@ -185,7 +185,7 @@ function pintar(){
     <h3 style="font-size:15px;color:var(--verde);margin-top:18px">Detalle por servicio</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Servicio</th><th>Tipo</th><th>Disciplina</th><th>Especialidad / carrera</th><th>Grado</th><th>Institución</th><th>Turno</th><th>Personas</th></tr></thead><tbody>${F.map(f=>`<tr><td class="l">${esc(f.serv)}</td><td class="l">${esc(f.tipo)}</td><td class="l">${esc(f.disc)}</td><td class="l">${esc(f.esp)}</td><td>${esc(f.grado)}</td><td class="l">${esc(f.inst)}</td><td>${esc(f.turno)}</td><td>${fmtN(f.num)}</td></tr>`).join('')||'<tr><td colspan="8">Sin registros.</td></tr>'}</tbody></table></div>`;}
   if(tab==='avance'){
     h=`<h2>Avance de captura</h2><div class="sub">${cap} de ${S.length} servicios han guardado información</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Código</th><th>Servicio / departamento</th><th>Subdirección</th><th>Responsable</th><th>Última actualización</th><th>Tipos de personal con dato</th><th>Estado</th></tr></thead><tbody>`;
-    S.forEach(s=>{const e=s.estado;const nc=e?(e.cats||[]).filter(c=>!c.noAplica&&(c.t||[]).some(g=>['b','e','c','n'].some(k=>N(g[k])!==null))).length:0;const na=e?(e.cats||[]).filter(c=>c.noAplica).length:0;
+    S.forEach(s=>{const e=s.estado;const nc=e?(e.cats||[]).filter(c=>!c.noAplica&&(c.t||[]).some(g=>['b','f','h','m','e','c','n'].some(k=>N(g[k])!==null))).length:0;const na=e?(e.cats||[]).filter(c=>c.noAplica).length:0;
       h+=`<tr><td>${esc(s.c)}</td><td class="l">${esc(s.n)}</td><td class="l">${esc(s.sub)}</td><td class="l">${esc(s.responsable||(e&&e.meta&&e.meta.responsable)||'')}</td><td>${esc(s.actualizado||'')}</td><td>${e?`${nc} con dato · ${na} no aplica · ${(e.cats||[]).length-nc-na} sin captura`:'—'}</td><td>${e?'<span class="chip ok">Capturado</span>':'<span class="chip pend">Pendiente</span>'}</td></tr>`;});
     h+=`</tbody></table></div>`;}
   $('#cont').innerHTML=h;
@@ -226,15 +226,15 @@ $('#bEnlaces').onclick=async()=>{
 $('#bExcel').onclick=()=>{
   if(!window.XLSX){alert('No se pudo cargar el generador de Excel (revise la conexión a internet).');return;}
   const R=filas(), F=formFilas(), wb=XLSX.utils.book_new();
-  const conc=[['Tipo de personal','Base','Eventuales','Comisionados a la unidad','Existentes total','Necesidad','Faltante','Excedente','% de ocupación']];
-  ordenCats(R).forEach(c=>{const t=sumar(R.filter(r=>r.cat===c));conc.push([c,t.b,t.e,t.co,t.ex,t.n,t.falt,t.exc,t.ocup===null?null:Math.round(t.ocup*1000)/1000]);});
-  const T=sumar(R);conc.push(['Total de personal',T.b,T.e,T.co,T.ex,T.n,T.falt,T.exc,T.ocup===null?null:Math.round(T.ocup*1000)/1000]);
+  const conc=[['Tipo de personal','Base','Confianza','Homologados','Formalizados','Otros eventuales','Eventuales total','Comisionados a la unidad','Existentes total','Necesidad','Faltante','Excedente','% de ocupación']];
+  ordenCats(R).forEach(c=>{const t=sumar(R.filter(r=>r.cat===c));conc.push([c,t.b,t.f,t.h,t.m,t.e,t.ev,t.co,t.ex,t.n,t.falt,t.exc,t.ocup===null?null:Math.round(t.ocup*1000)/1000]);});
+  const T=sumar(R);conc.push(['Total de personal',T.b,T.f,T.h,T.m,T.e,T.ev,T.co,T.ex,T.n,T.falt,T.exc,T.ocup===null?null:Math.round(T.ocup*1000)/1000]);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(conc),'Concentrado');
-  const det=[['Código','Servicio','Subdirección','Tipo de personal','Especificación (Otros)','Turno','Base','Eventuales','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
-  R.forEach(r=>det.push([r.c,r.serv,r.sub,r.cat,r.otros,r.turno,r.b,r.e,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
+  const det=[['Código','Servicio','Subdirección','Tipo de personal','Especificación (Otros)','Turno','Base','Confianza','Homologados','Formalizados','Otros eventuales','Eventuales total','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
+  R.forEach(r=>det.push([r.c,r.serv,r.sub,r.cat,r.otros,r.turno,r.b,r.f,r.h,r.m,r.e,r.ev,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Detalle por turno');
-  const es=[['Código','Servicio','Subdirección','Especialidad','Turno','Base','Eventuales','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
-  espFilas().forEach(r=>es.push([r.c,r.serv,r.sub,r.esp,r.turno,r.b,r.e,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
+  const es=[['Código','Servicio','Subdirección','Especialidad','Turno','Base','Confianza','Homologados','Formalizados','Otros eventuales','Eventuales total','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
+  espFilas().forEach(r=>es.push([r.c,r.serv,r.sub,r.esp,r.turno,r.b,r.f,r.h,r.m,r.e,r.ev,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(es),'Especialidades');
   const ps=[['Código','Servicio','Subdirección','Estado','Responsable','Última actualización','Existentes','Necesidad','Faltante','% ocupación','En formación']];
   DATA.servicios.forEach(s=>{const t=sumar(R.filter(r=>r.c===s.c));ps.push([s.c,s.n,s.sub,s.estado?'Capturado':'Pendiente',s.responsable||'',s.actualizado||'',t.ex,t.n,t.falt,t.ocup===null?null:Math.round(t.ocup*1000)/1000,F.filter(f=>f.c===s.c).reduce((a,f)=>a+(f.num||0),0)+fijaFilas().filter(f=>f.c===s.c).reduce((a,f)=>a+f.num,0)]);});
