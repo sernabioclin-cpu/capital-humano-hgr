@@ -55,6 +55,11 @@ table.g tr.calc td{background:#fbf8f2;font-weight:700}
 table.g td.tot{background:#f4eee4;font-weight:800}
 td.falta{color:var(--rojo)}td.exc{color:#8a5a00}
 .btn-del{border:none;background:none;color:#a33;font-size:18px;cursor:pointer}
+.esp-box{padding:10px 14px;background:#fcfaf6;border-top:1px solid var(--borde)}
+.esp-tit{font-weight:700;color:var(--verde);font-size:14px;margin-bottom:6px}.esp-tit small{font-weight:400;color:var(--gris)}
+.esp{border:1px solid #eadfcd;border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}
+.esp-h{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#f3f7f5}.esp-h b{color:var(--verde2)}
+table.g input:disabled{background:#f1ede6;color:#333;border-color:#e2d7c4}
 table.f{border-collapse:collapse;width:100%;min-width:980px}
 table.f th{background:#fbf8f2;font-size:13px;text-align:left;padding:7px 6px}
 table.f td{padding:5px 4px;border-top:1px solid #eee5d6;vertical-align:top}
@@ -104,18 +109,20 @@ table.res tr.total td{font-weight:800;background:#faf7f1}
 <script>
 /* ================== CONFIGURACIÓN ================== */
 // URL de la aplicación web de Apps Script (termina en /exec). Vacía = modo de prueba local.
-const API_URL = 'https://script.google.com/macros/s/AKfycbz8IazD8XVelcnnrUm_NibFLdSrmChV9uR3jcP0u_8XNnR4zkVx96iJm_SRcmz0ry4/exec';
+const API_URL = '';
 const TURNOS = ['Matutino','Vespertino','Guardia A','Guardia B','SDF Mat','SDF Noct'];
 // Tipos de personal del formato oficial «3. Recursos humanos. Personal» (no se agregan otros; usar «Otros» y especificar).
 const CATEGORIAS = ['Cuerpo de gobierno completo','Médicos generales','Médicos especialistas','Médicos estomatólogos','Enfermeras clínicas','Enfermeras especialistas','Trabajadores sociales','Psicólogos','Técnicos en rayos X','Químicos','Técnicos de laboratorio','Biomédicos','Administrativos','Otros'];
-const TIPOS_FORM = ['Médico residente','Médico interno de pregrado','Pasante de servicio social','Estudiante de pregrado (prácticas clínicas)','Estudiante de nivel técnico','Otro'];
+// Residentes, MIP y pasantes de enfermería van en la tabla fija por turno; aquí sólo otros grupos.
+const TIPOS_FORM = ['Pasante de servicio social (otras carreras)','Estudiante de pregrado (prácticas clínicas)','Estudiante de nivel técnico','Otro'];
 const DISCIPLINAS = ['Medicina','Enfermería','Odontología','Nutrición','Psicología','Trabajo Social','Química / Laboratorio','Radiología e imagen','Terapia física / rehabilitación','Administración','Otra'];
 const GRADOS = ['R1','R2','R3','R4','R5','Internado de pregrado','Servicio social','1.er año','2.º año','3.er año','4.º año','1.er semestre','2.º semestre','3.er semestre','4.º semestre','5.º semestre','6.º semestre','7.º semestre','8.º semestre','9.º semestre'];
 const SERVICIOS = [{"c": "1.1.01", "n": "Jefatura de Hospital", "s": "1.1"}, {"c": "1.1.1", "n": "Jefatura de Cirugía", "s": "1.1"}, {"c": "1.1.2", "n": "Jefatura de Medicina Interna", "s": "1.1"}, {"c": "1.1.3", "n": "Jefatura de Pediatría", "s": "1.1"}, {"c": "1.1.4", "n": "Jefatura de Ginecología y Obstetricia", "s": "1.1"}, {"c": "1.1.5", "n": "Jefatura de Traumatología y Ortopedia", "s": "1.1"}, {"c": "1.1.6", "n": "Jefatura de Medicina Preventiva y Epidemiología", "s": "1.1"}, {"c": "1.1.7", "n": "Jefatura de Anestesiología", "s": "1.1"}, {"c": "1.1.8", "n": "Jefatura de Urgencias", "s": "1.1"}, {"c": "1.1.9", "n": "Jefatura de Consulta Externa", "s": "1.1"}, {"c": "1.1.10", "n": "Jefatura de Enfermería", "s": "1.1"}, {"c": "1.1.11", "n": "Jefatura de Radiología", "s": "1.1"}, {"c": "1.1.12", "n": "Jefatura de Laboratorio", "s": "1.1"}, {"c": "1.1.12.1", "n": "Servicio de Transfusión Hospitalaria con Colecta de Sangre", "s": "1.1"}, {"c": "1.1.13", "n": "Jefatura de Dietética", "s": "1.1"}, {"c": "1.1.14", "n": "Jefatura de Farmacia", "s": "1.1"}, {"c": "1.1.14.2", "n": "Responsable de Farmacovigilancia", "s": "1.1"}, {"c": "1.1.15", "n": "Jefatura de Trabajo Social", "s": "1.1"}, {"c": "1.1.16", "n": "Jefatura de Archivo Clínico (Registros Médicos)", "s": "1.1"}, {"c": "1.1.16.1", "n": "Jefatura de Admisión", "s": "1.1"}, {"c": "1.1.16.2", "n": "Coordinación de Estadística", "s": "1.1"}, {"c": "1.1.17", "n": "Jefatura de Anatomía Patológica", "s": "1.1"}, {"c": "1.1.17.1", "n": "Coordinación de Laboratorio Regional de Citología", "s": "1.1"}, {"c": "1.1.18", "n": "Coordinación de Trasplantes", "s": "1.1"}, {"c": "1.1.19", "n": "Jefatura de Estomatología", "s": "1.1"}, {"c": "1.2.1", "n": "Jefatura de Recursos Humanos", "s": "1.2"}, {"c": "1.2.2", "n": "Jefatura de Recursos Financieros", "s": "1.2"}, {"c": "1.2.3", "n": "Jefatura de Recursos Materiales", "s": "1.2"}, {"c": "1.2.3.1", "n": "Responsable de Activo Fijo", "s": "1.2"}, {"c": "1.2.3.2", "n": "Responsable de Almacén", "s": "1.2"}, {"c": "1.2.4", "n": "Responsable de FONSABI", "s": "1.2"}, {"c": "1.2.5", "n": "Jefatura de Infraestructura, Conservación y Mantenimiento", "s": "1.2"}, {"c": "1.2.6", "n": "Jefatura de Servicios Generales", "s": "1.2"}, {"c": "1.2.7", "n": "Jefatura de Lavandería", "s": "1.2"}, {"c": "1.2.8", "n": "Coordinación de Sistemas (T.I.)", "s": "1.2"}, {"c": "1.3.1", "n": "Secretaría Técnica de la Comisión Auxiliar Mixta de Capacitación", "s": "1.3"}, {"c": "1.3.2", "n": "Jefatura de Enseñanza en Enfermería", "s": "1.3"}, {"c": "1.3.2.1", "n": "Coordinación de Enseñanza de Enfermería", "s": "1.3"}, {"c": "1.3.3", "n": "Coordinación Médica del Departamento de Educación en Salud", "s": "1.3"}, {"c": "1.4.1", "n": "Coordinación General de Planeación", "s": "1.4"}, {"c": "1.4.2", "n": "Gestor de Calidad", "s": "1.4"}];
-// El personal de enfermería lo reporta únicamente la Jefatura de Enfermería (1.1.10).
-const COD_ENF = '1.1.10';
-const CAT_ENF = ['Enfermeras clínicas','Enfermeras especialistas'];
-const esEnf = n => /enfermer/i.test(n);
+// Tipos de personal que le corresponden a este servicio: los define la hoja «Asignacion» del Google Sheets.
+let PERMITIDAS = null; // null = modo de prueba (todos)
+// Personal en formación que se captura por turno (también se asigna por servicio en la hoja «Asignacion»).
+const FORM_FIJA = ['Residentes de 1.er año','Residentes de 2.º año','Residentes de 3.er año','Residentes de 4.º año','Médicos internos de pregrado (MIP)','Pasantes de enfermería'];
+let PERMF = null;
 const SUBDIR = {'1.1':'Subdirección Médica','1.2':'Subdirección Administrativa','1.3':'Subdirección de Educación en Salud','1.4':'Subdirección de Planeación y Calidad'};
 
 /* ================== ESTADO ================== */
@@ -126,8 +133,10 @@ const $=s=>document.querySelector(s);
 const LS='capHumHGR_'+COD;
 const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const vacioT=()=>TURNOS.map(()=>({b:'',e:'',c:'',n:''}));
-function catsServicio(){return CATEGORIAS.filter(n=>COD===COD_ENF||!CAT_ENF.includes(n));}
-function nuevoEstado(){return {meta:{responsable:'',cargo:'',fecha:hoy()},cats:catsServicio().map(n=>({nombre:n,base:true,noAplica:false,t:vacioT()})),form:[],_ts:0};}
+function catsServicio(){return CATEGORIAS.filter(n=>!PERMITIDAS||PERMITIDAS.includes(n));}
+function formServicio(){return FORM_FIJA.filter(n=>!PERMF||PERMF.includes(n));}
+const vacioF=()=>TURNOS.map(()=>'');
+function nuevoEstado(){return {meta:{responsable:'',cargo:'',fecha:hoy()},cats:catsServicio().map(n=>({nombre:n,base:true,noAplica:false,t:vacioT()})),fcap:formServicio().map(n=>({nombre:n,t:vacioF()})),form:[],_ts:0};}
 let estado=nuevoEstado(), seccion='datos', sucio=false;
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function msg(t,c){const e=$('#estado');e.textContent=t;e.className='estado '+(c||'');}
@@ -138,8 +147,9 @@ function normalizar(e){
   b.meta=Object.assign(b.meta,e.meta||{});
   const prev=e.cats||[];
   b.cats=catsServicio().map(n=>{const p=prev.find(x=>x.nombre===n);return p?Object.assign({nombre:n,base:true,noAplica:false},p,{t:(p.t&&p.t.length===TURNOS.length)?p.t:vacioT()}):{nombre:n,base:true,noAplica:false,t:vacioT()};});
-  prev.filter(x=>!CATEGORIAS.includes(x.nombre)&&(COD===COD_ENF||!esEnf(x.nombre))).forEach(p=>b.cats.push(Object.assign({base:false,noAplica:false},p,{t:(p.t&&p.t.length===TURNOS.length)?p.t:vacioT()})));
-  b.form=Array.isArray(e.form)?e.form:[]; b._ts=e._ts||0; return b;
+  const pf=e.fcap||[];b.fcap=formServicio().map(n=>{const x=pf.find(y=>y.nombre===n);return {nombre:n,t:(x&&x.t&&x.t.length===TURNOS.length)?x.t:vacioF()};});
+  b.cats.forEach(c=>{if(c.esp&&c.esp.length){c.esp.forEach(x=>{if(!x.t||x.t.length!==TURNOS.length)x.t=vacioT();});sumarEsp(c);}});
+  b.form=Array.isArray(e.form)?e.form:[]; b.sinFormacion=!!e.sinFormacion; b._ts=e._ts||0; return b;
 }
 
 /* ================== CÁLCULOS ================== */
@@ -168,7 +178,7 @@ const SECC=[
 function avance(id){
   if(id==='datos'){const m=estado.meta;const t=3,o=[m.responsable,m.cargo,m.fecha].filter(x=>String(x||'').trim()).length;return {t,o};}
   if(id==='cap'){const t=estado.cats.length,o=estado.cats.filter(catCompleta).length;return {t,o};}
-  if(id==='form'){return {t:1,o:(estado.sinFormacion||estado.form.length)?1:0};}
+  if(id==='form'){const fc=estado.fcap.some(f=>f.t.some(v=>N(v)!==null));return {t:1,o:(estado.sinFormacion||estado.form.length||fc)?1:0};}
   return null;
 }
 function pintarNav(){
@@ -198,39 +208,63 @@ function htmlDatos(){const m=estado.meta;
 
 function htmlCap(){
   let h=`<h2>Capital humano por turno</h2><div class="sub">Número de personas por tipo de personal y turno</div>
-  ${COD===COD_ENF?'<div class="aviso"><b>Jefatura de Enfermería:</b> registre aquí a <b>todo el personal de enfermería del hospital</b>; los demás servicios no lo reportan.</div>':'<div class="aviso">El personal de <b>enfermería</b> no se registra aquí: lo reporta únicamente la Jefatura de Enfermería.</div>'}
-  <div class="aviso">Los tipos de personal son los del formato «Recursos humanos. Personal». Para cada turno anote cuántas personas tiene por tipo de contratación (<b>Base</b>, <b>Eventuales</b>, <b>Comisionados a la unidad</b>) y cuántas necesita (<b>Necesidad</b>). La app calcula <b>Existentes</b>, <b>Faltante</b> y <b>% de ocupación</b>. Anote 0 cuando no haya personal; deje en blanco sólo si no tiene el dato. Si un tipo de personal no corresponde a su servicio, marque <b>No aplica</b>.</div>`;
+  ${(window._cargado&&!estado.cats.length)?'<div class="aviso err">A su servicio todavía no se le han asignado tipos de personal. Comuníquese con la Subdirección de Planeación y Calidad.</div>':''}
+  <div class="aviso">Aquí aparecen sólo los tipos de personal que corresponden a su servicio; si falta alguno, avise a la Subdirección de Planeación y Calidad. Para cada turno anote cuántas personas tiene por tipo de contratación (<b>Base</b>, <b>Eventuales</b>, <b>Comisionados a la unidad</b>) y cuántas necesita (<b>Necesidad</b>). La app calcula <b>Existentes</b>, <b>Faltante</b> y <b>% de ocupación</b>. Anote 0 cuando no haya personal; deje en blanco sólo si no tiene el dato. Si un tipo de personal no corresponde a su servicio, marque <b>No aplica</b>.</div>`;
   estado.cats.forEach((cat,ci)=>{h+=htmlCat(cat,ci);});
 
   return h;}
-function htmlCat(cat,ci){const r=calcCat(cat);const comp=catCompleta(cat);
+const ESP_CAT='Médicos especialistas';
+// Especialidades del catálogo SINERHIAS (11.50.1 y 11.50.3); las que no estén se agregan como «Otra especialidad».
+const ESPECIALIDADES=['Anestesiología','Anatomía patológica','Angiología (vascular periférico)','Alergología','Cardiología','Cirugía general','Cirugía plástica y reconstructiva','Coloproctología','Dermatología','Endocrinología','Epidemiología','Gastroenterología','Genética','Geriatría','Ginecología y obstetricia','Hematología','Infectología','Medicina de urgencias','Medicina física y rehabilitación','Medicina interna','Nefrología','Neumología','Neurología','Oftalmología','Oncología','Ortopedia','Otorrinolaringología','Pediatría','Psiquiatría','Radiología','Reumatología','Traumatología','Urología'];
+function sumarEsp(cat){if(!cat.esp||!cat.esp.length)return;
+  cat.t=TURNOS.map((_,ti)=>{const o={};['b','e','c','n'].forEach(k=>{let v=null;cat.esp.forEach(x=>{const n=N(x.t[ti][k]);if(n!==null)v=(v||0)+n;});o[k]=v===null?'':String(v);});return o;});}
+function gridHTML(g,key,editable){const r=calcCat(g);
+  let h=`<div class="tabla-scroll"><table class="g"><thead><tr><th></th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  const fila=(k,et)=>`<tr><td class="r">${et}</td>${g.t.map((x,ti)=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-g="${key}" data-t="${ti}" data-k="${k}" value="${esc(x[k])}" ${editable?'':'disabled title="Se calcula con el desglose por especialidad"'}></td>`).join('')}<td class="tot" data-tot="${key}|${k}">${fmtN(r.tot[k])}</td></tr>`;
+  h+=fila('b','Base')+fila('e','Eventuales')+fila('c','Comisionados a la unidad');
+  h+=`<tr class="calc"><td class="r">Existentes total</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|ex">${fmtN(x.ex)}</td>`).join('')}<td class="tot" data-tot="${key}|ex">${fmtN(r.tot.ex)}</td></tr>`;
+  h+=fila('n','Necesidad');
+  h+=`<tr class="calc"><td class="r">Faltante</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|falt" class="${x.falt>0?'falta':(x.falt<0?'exc':'')}">${faltTxt(x.falt)}</td>`).join('')}<td class="tot ${r.tot.falt>0?'falta':''}" data-tot="${key}|falt">${totTxt(r.tot)}</td></tr>`;
+  h+=`<tr class="calc"><td class="r">% de ocupación</td>${r.ts.map((x,ti)=>`<td data-cx="${key}|${ti}|ocup">${fmtPct(x.ocup)}</td>`).join('')}<td class="tot" data-tot="${key}|ocup">${fmtPct(r.tot.ocup)}</td></tr>`;
+  return h+`</tbody></table></div>`;}
+function refrescarGrid(g,key){const r=calcCat(g);
+  r.ts.forEach((x,ti)=>{const s=(k,v,cls)=>{const td=document.querySelector(`[data-cx="${key}|${ti}|${k}"]`);if(td){td.textContent=v;if(cls!==undefined)td.className=cls;}};
+    s('ex',fmtN(x.ex));s('falt',faltTxt(x.falt),x.falt>0?'falta':(x.falt<0?'exc':''));s('ocup',fmtPct(x.ocup));});
+  ['b','e','c','ex','n'].forEach(k=>{const td=document.querySelector(`[data-tot="${key}|${k}"]`);if(td)td.textContent=fmtN(r.tot[k]);});
+  const tf=document.querySelector(`[data-tot="${key}|falt"]`);if(tf){tf.textContent=totTxt(r.tot);tf.className='tot '+(r.tot.falt>0?'falta':'');}
+  const to=document.querySelector(`[data-tot="${key}|ocup"]`);if(to)to.textContent=fmtPct(r.tot.ocup);}
+function htmlCat(cat,ci){const r=calcCat(cat);const comp=catCompleta(cat);const esEsp=cat.nombre===ESP_CAT;const tieneEsp=esEsp&&cat.esp&&cat.esp.length;
   const chip=cat.noAplica?'<span class="chip pend">No aplica</span>':(!comp?'<span class="chip pend">Sin captura</span>':(r.tot.falt>0?`<span class="chip falta">Faltan ${r.tot.falt}</span>`:'<span class="chip ok">Capturado</span>'));
   let h=`<div class="cat ${cat.noAplica?'na':''}" id="cat${ci}"><div class="cat-h"><b>${esc(cat.nombre)}</b>${chip}
-    <label><input type="checkbox" data-na="${ci}" ${cat.noAplica?'checked':''}> No aplica</label>
-    ${cat.base?'':`<button class="btn-del no-print" title="Quitar categoría" data-delcat="${ci}">✕</button>`}</div>
-    ${cat.nombre==='Otros'?`<div style="padding:8px 14px;background:#fbf8f2"><input data-otros="${ci}" value="${esc(cat.detalle||'')}" placeholder="Especifique qué personal incluye en «Otros» (ej.: camilleros, intendencia, nutriólogos)"></div>`:''}
-    <div class="tabla-scroll"><table class="g"><thead><tr><th></th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
-  const fila=(k,et)=>`<tr><td class="r">${et}</td>${cat.t.map((g,ti)=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-c="${ci}" data-t="${ti}" data-k="${k}" value="${esc(g[k])}"></td>`).join('')}<td class="tot" data-tot="${ci}-${k}">${fmtN(r.tot[k==='e'?'e':k])}</td></tr>`;
-  h+=fila('b','Base')+fila('e','Eventuales')+fila('c','Comisionados a la unidad');
-  h+=`<tr class="calc"><td class="r">Existentes total</td>${r.ts.map((x,ti)=>`<td data-cx="${ci}-${ti}-ex">${fmtN(x.ex)}</td>`).join('')}<td class="tot" data-tot="${ci}-ex">${fmtN(r.tot.ex)}</td></tr>`;
-  h+=fila('n','Necesidad');
-  h+=`<tr class="calc"><td class="r">Faltante</td>${r.ts.map((x,ti)=>`<td data-cx="${ci}-${ti}-falt" class="${x.falt>0?'falta':(x.falt<0?'exc':'')}">${faltTxt(x.falt)}</td>`).join('')}<td class="tot ${r.tot.falt>0?'falta':''}" data-tot="${ci}-falt">${totTxt(r.tot)}</td></tr>`;
-  h+=`<tr class="calc"><td class="r">% de ocupación</td>${r.ts.map((x,ti)=>`<td data-cx="${ci}-${ti}-ocup">${fmtPct(x.ocup)}</td>`).join('')}<td class="tot" data-tot="${ci}-ocup">${fmtPct(r.tot.ocup)}</td></tr>`;
-  return h+`</tbody></table></div></div>`;}
+    <label><input type="checkbox" data-na="${ci}" ${cat.noAplica?'checked':''}> No aplica</label></div>
+    ${cat.nombre==='Otros'?`<div style="padding:8px 14px;background:#fbf8f2"><input data-otros="${ci}" value="${esc(cat.detalle||'')}" placeholder="Especifique qué personal incluye en «Otros» (ej.: camilleros, intendencia, nutriólogos)"></div>`:''}`;
+  if(esEsp){
+    h+=`<div class="esp-box"><div class="esp-tit">Desglose por especialidad <small>— registre cada especialidad que tiene o que necesita (incluidas subespecialidades); el total de Médicos especialistas se calcula solo.</small></div>`;
+    (cat.esp||[]).forEach((x,ei)=>{h+=`<div class="esp"><div class="esp-h"><b>${esc(x.nombre)}</b><button class="btn-del no-print" title="Quitar especialidad" data-delesp="${ci}-${ei}">✕</button></div>${gridHTML(x,ci+'-'+ei,true)}</div>`;});
+    h+=`<div class="fil no-print" style="padding:4px 0 2px"><select id="selEsp${ci}"><option value="">Elegir especialidad…</option>${ESPECIALIDADES.filter(e=>!(cat.esp||[]).some(x=>x.nombre===e)).map(e=>`<option>${esc(e)}</option>`).join('')}<option value="__otra">Otra especialidad o subespecialidad…</option></select>
+      <input id="txtEsp${ci}" class="oculto" placeholder="Ej.: Neonatología, Cirugía pediátrica, Medicina crítica" style="max-width:340px"><button class="btn" data-addesp="${ci}">+ Agregar especialidad</button></div></div>`;
+    h+=`<div class="esp-tit" style="padding:10px 14px 0">${tieneEsp?'Total de Médicos especialistas (suma de las especialidades)':'Total de Médicos especialistas'}</div>`;
+  }
+  h+=gridHTML(cat,String(ci),!tieneEsp);
+  return h+`</div>`;}
 function refrescarCat(ci){const cat=estado.cats[ci],r=calcCat(cat);
-  r.ts.forEach((x,ti)=>{const s=(k,v,cls)=>{const td=document.querySelector(`[data-cx="${ci}-${ti}-${k}"]`);if(td){td.textContent=v;if(cls!==undefined)td.className=cls;}};
-    s('ex',fmtN(x.ex));s('falt',faltTxt(x.falt),x.falt>0?'falta':(x.falt<0?'exc':''));s('ocup',fmtPct(x.ocup));});
-  ['b','e','c','ex','n'].forEach(k=>{const td=document.querySelector(`[data-tot="${ci}-${k}"]`);if(td)td.textContent=fmtN(r.tot[k]);});
-  const tf=document.querySelector(`[data-tot="${ci}-falt"]`);if(tf){tf.textContent=totTxt(r.tot);tf.className='tot '+(r.tot.falt>0?'falta':'');}
-  const to=document.querySelector(`[data-tot="${ci}-ocup"]`);if(to)to.textContent=fmtPct(r.tot.ocup);
+  refrescarGrid(cat,String(ci));
+  document.querySelectorAll(`input[data-g="${ci}"]`).forEach(i=>{if(i.disabled)i.value=cat.t[+i.dataset.t][i.dataset.k];});
   const chip=document.querySelector(`#cat${ci} .chip`);if(chip){const comp=catCompleta(cat);
     if(!comp){chip.className='chip pend';chip.textContent='Sin captura';}else if(r.tot.falt>0){chip.className='chip falta';chip.textContent='Faltan '+r.tot.falt;}else{chip.className='chip ok';chip.textContent='Capturado';}}
 }
 
+function sumF(f){let s=null;f.t.forEach(v=>{if(N(v)!==null)s=(s||0)+N(v);});return s;}
 function htmlForm(){
   const sel=(arr,v,k,i)=>`<select data-f="${i}" data-k="${k}"><option value="">—</option>${arr.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   let h=`<h2>Recursos humanos en formación</h2><div class="sub">Residentes, internos, pasantes y estudiantes que rotan o están asignados al servicio</div>
-  <div class="aviso">Registre una fila por grupo (mismo tipo, disciplina, especialidad o carrera, grado, institución y turno) con el <b>número de personas</b>. No se registran nombres.</div>
+  ${estado.fcap.length?`<h3 style="color:var(--verde);margin:6px 0 6px">Residentes, internos y pasantes por turno</h3>
+  <div class="aviso">Anote el <b>número de personas</b> en cada turno. Deje en blanco lo que no aplique a su servicio (por ejemplo, años de residencia que no tiene). No se registran nombres.</div>
+  <div class="tabla-scroll"><table class="g"><thead><tr><th></th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+  ${estado.fcap.map((f,fi)=>`<tr><td class="r">${esc(f.nombre)}</td>${f.t.map((v,ti)=>`<td><input type="number" min="0" step="1" inputmode="numeric" data-fc="${fi}" data-t="${ti}" value="${esc(v)}"></td>`).join('')}<td class="tot" data-ftot="${fi}">${fmtN(sumF(f))}</td></tr>`).join('')}
+  </tbody></table></div>
+  <h3 style="color:var(--verde);margin:20px 0 6px">Otros grupos en formación</h3>`:''}
+  <div class="aviso">Registre aquí ${estado.fcap.length?'a otros estudiantes o pasantes (otras carreras o niveles)':'a residentes, internos, pasantes o estudiantes'}: una fila por grupo (mismo tipo, disciplina, especialidad o carrera, grado, institución y turno) con el <b>número de personas</b>. No se registran nombres.</div>
   <datalist id="dlGrados">${GRADOS.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
   <div class="tabla-scroll"><table class="f"><thead><tr><th style="width:16%">Tipo</th><th style="width:13%">Disciplina</th><th>Especialidad / carrera</th><th style="width:10%">Grado</th><th>Institución educativa</th><th style="width:10%">Turno</th><th style="width:7%">Número</th><th></th></tr></thead><tbody>`;
   estado.form.forEach((f,i)=>{h+=`<tr><td>${sel(TIPOS_FORM,f.tipo,'tipo',i)}</td><td>${sel(DISCIPLINAS,f.disc,'disc',i)}</td>
@@ -243,31 +277,36 @@ function htmlForm(){
   if(!estado.form.length)h+=`<tr><td colspan="8" style="color:var(--gris);padding:12px">Sin registros.</td></tr>`;
   h+=`</tbody></table></div><div class="fil no-print"><button class="btn" id="bAddF">+ Agregar grupo</button>
   <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="chkSinForm" style="width:auto" ${estado.sinFormacion?'checked':''}> El servicio no tiene personal en formación</label></div>`;
-  const tot=estado.form.reduce((a,f)=>a+(N(f.num)||0),0);
-  if(estado.form.length)h+=`<div class="aviso">Total de personas en formación: <b>${tot}</b></div>`;
+  const tot=estado.form.reduce((a,f)=>a+(N(f.num)||0),0)+estado.fcap.reduce((a,f)=>a+(sumF(f)||0),0);
+  if(tot)h+=`<div class="aviso">Total de personas en formación: <b>${tot}</b></div>`;
   return h;}
 
 function resumen(turno){ // turno: -1 = todos
   return estado.cats.filter(c=>!c.noAplica&&catCompleta(c)).map(c=>{const r=calcCat(c);let x;
     if(turno<0)x=r.tot;else{const t=r.ts[turno];const d=t.n!==null?t.n-(t.ex||0):null;x=Object.assign({},t,{falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});}
-    return Object.assign({nombre:c.nombre,detalle:c.nombre==='Otros'?(c.detalle||''):''},x);});}
+    const out=[Object.assign({nombre:c.nombre,detalle:c.nombre==='Otros'?(c.detalle||''):''},x)];
+    (c.esp||[]).forEach(e=>{const re=calcCat(e);let y;if(turno<0)y=re.tot;else{const t=re.ts[turno];const d=t.n!==null?t.n-(t.ex||0):null;y=Object.assign({},t,{falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});}
+      out.push(Object.assign({nombre:'   · '+e.nombre,sub:true},y));});
+    return out;}).flat();}
 function htmlRes(){const tsel=window._tRes??-1;const rows=resumen(tsel);
-  const s=k=>{let v=null;rows.forEach(r=>{if(r[k]!==null&&r[k]!==undefined)v=(v||0)+r[k];});return v;};
+  const s=k=>{let v=null;rows.filter(r=>!r.sub).forEach(r=>{if(r[k]!==null&&r[k]!==undefined)v=(v||0)+r[k];});return v;};
   const T={b:s('b'),e:s('e'),c:s('c'),ex:s('ex'),n:s('n'),falt:s('falt'),exc:s('exc')};T.ocup=(T.n&&T.ex!==null)?T.ex/T.n:null;
   let h=`<h2>Resumen del servicio</h2><div class="sub">${esc(SERV?SERV.n:'')} · ${esc(estado.meta.responsable||'—')} · ${esc(estado.meta.fecha||'')}</div>
   <div class="fil no-print"><label>Turno:</label><select id="selTurnoRes"><option value="-1">Todos los turnos</option>${TURNOS.map((t,i)=>`<option value="${i}" ${i===tsel?'selected':''}>${t}</option>`).join('')}</select>
   <span style="flex:1"></span><button class="btn" onclick="window.print()">🖨 Imprimir</button></div>
   <table class="res"><thead><tr><th>Tipo de personal</th><th>Base</th><th>Eventuales</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th></tr></thead><tbody>`;
   if(!rows.length)h+=`<tr><td colspan="8" style="color:var(--gris)">Aún no hay datos capturados.</td></tr>`;
-  rows.forEach(r=>{h+=`<tr><td>${esc(r.nombre)}${r.detalle?` <small style="color:var(--gris)">(${esc(r.detalle)})</small>`:''}</td><td>${fmtN(r.b)}</td><td>${fmtN(r.e)}</td><td>${fmtN(r.c)}</td><td><b>${fmtN(r.ex)}</b></td><td>${fmtN(r.n)}</td><td class="${r.falt>0?'falta':''}">${totTxt(r)}</td><td>${fmtPct(r.ocup)}</td></tr>`;});
+  rows.forEach(r=>{h+=`<tr${r.sub?' style="color:#555;font-size:13px"':''}><td${r.sub?' style="padding-left:26px"':''}>${esc(r.nombre.trim())}${r.detalle?` <small style="color:var(--gris)">(${esc(r.detalle)})</small>`:''}</td><td>${fmtN(r.b)}</td><td>${fmtN(r.e)}</td><td>${fmtN(r.c)}</td><td><b>${fmtN(r.ex)}</b></td><td>${fmtN(r.n)}</td><td class="${r.falt>0?'falta':''}">${totTxt(r)}</td><td>${fmtPct(r.ocup)}</td></tr>`;});
   if(rows.length)h+=`<tr class="total"><td>Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.e)}</td><td>${fmtN(T.c)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${totTxt(T)}</td><td>${fmtPct(T.ocup)}</td></tr>`;
   h+=`</tbody></table>`;
   const pend=estado.cats.filter(c=>!catCompleta(c)).map(c=>c.nombre);
   if(pend.length)h+=`<div class="aviso">Tipos de personal sin capturar ni marcar «No aplica»: ${pend.map(esc).join(', ')}.</div>`;
   const tf=estado.form.reduce((a,f)=>a+(N(f.num)||0),0);
   h+=`<h3 style="color:var(--guinda);margin-top:22px">Recursos humanos en formación</h3>`;
+  const fc=estado.fcap.filter(f=>sumF(f)!==null);
+  if(fc.length)h+=`<table class="res" style="margin-bottom:12px"><thead><tr><th>Tipo</th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>${fc.map(f=>`<tr><td>${esc(f.nombre)}</td>${f.t.map(v=>`<td>${fmtN(N(v))}</td>`).join('')}<td><b>${fmtN(sumF(f))}</b></td></tr>`).join('')}</tbody></table>`;
   h+=estado.form.length?`<table class="res"><thead><tr><th>Tipo</th><th>Disciplina</th><th>Especialidad / carrera</th><th>Grado</th><th>Institución</th><th>Turno</th><th>Número</th></tr></thead><tbody>${estado.form.map(f=>`<tr><td>${esc(f.tipo)}</td><td>${esc(f.disc)}</td><td>${esc(f.esp)}</td><td>${esc(f.grado)}</td><td>${esc(f.inst)}</td><td>${esc(f.turno)}</td><td>${fmtN(N(f.num))}</td></tr>`).join('')}<tr class="total"><td colspan="6">Total</td><td>${tf}</td></tr></tbody></table>`
-    :`<div class="aviso">${estado.sinFormacion?'El servicio indicó que no tiene personal en formación.':'Sin registros.'}</div>`;
+    :(fc.length?'':`<div class="aviso">${estado.sinFormacion?'El servicio indicó que no tiene personal en formación.':'Sin registros.'}</div>`);
   return h;}
 
 /* ================== EVENTOS ================== */
@@ -275,8 +314,20 @@ function cambio(){sucio=true;estado._ts=Date.now();guardarLocal();msg(API_URL?'C
 function enlazar(){const m=$('#main');
   m.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{seccion=b.dataset.ir;pintar();window.scrollTo(0,0);});
   m.querySelectorAll('[data-meta]').forEach(i=>i.oninput=()=>{estado.meta[i.dataset.meta]=i.value;cambio();});
-  m.querySelectorAll('input[data-c]').forEach(i=>i.oninput=()=>{let v=i.value;if(v!==''&&Number(v)<0){v='0';i.value='0';}if(v!==''&&!Number.isInteger(Number(v))){v=String(Math.round(Number(v)));i.value=v;}
-    estado.cats[+i.dataset.c].t[+i.dataset.t][i.dataset.k]=v;cambio();refrescarCat(+i.dataset.c);});
+  m.querySelectorAll('input[data-g]').forEach(i=>i.oninput=()=>{let v=i.value;if(v!==''&&Number(v)<0){v='0';i.value='0';}if(v!==''&&!Number.isInteger(Number(v))){v=String(Math.round(Number(v)));i.value=v;}
+    const [ci,ei]=i.dataset.g.split('-').map(Number);const cat=estado.cats[ci];
+    if(ei>=0&&!isNaN(ei)){const x=cat.esp[ei];x.t[+i.dataset.t][i.dataset.k]=v;sumarEsp(cat);refrescarGrid(x,i.dataset.g);}
+    else cat.t[+i.dataset.t][i.dataset.k]=v;
+    cambio();refrescarCat(ci);});
+  m.querySelectorAll('[id^=selEsp]').forEach(sel=>sel.onchange=()=>{const ci=sel.id.slice(6);$('#txtEsp'+ci).classList.toggle('oculto',sel.value!=='__otra');if(sel.value==='__otra')$('#txtEsp'+ci).focus();});
+  m.querySelectorAll('[data-addesp]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.addesp,cat=estado.cats[ci];const sel=$('#selEsp'+ci);
+    let n=sel.value==='__otra'?$('#txtEsp'+ci).value.trim():sel.value;if(!n)return;
+    cat.esp=cat.esp||[];if(cat.esp.some(x=>x.nombre.toLowerCase()===n.toLowerCase())){alert('Esa especialidad ya está registrada.');return;}
+    const tenia=cat.t.some(g=>['b','e','c','n'].some(k=>N(g[k])!==null));
+    if(!cat.esp.length&&tenia&&!confirm('Ya capturó números en el total de Médicos especialistas. Al desglosar por especialidad, el total se calculará con las especialidades y esos números se reemplazarán. ¿Continuar?'))return;
+    cat.esp.push({nombre:n,t:vacioT()});sumarEsp(cat);cat.noAplica=false;cambio();pintar();document.getElementById('cat'+ci).scrollIntoView({block:'start'});});
+  m.querySelectorAll('[data-delesp]').forEach(b=>b.onclick=()=>{const [ci,ei]=b.dataset.delesp.split('-').map(Number);const cat=estado.cats[ci];
+    if(!confirm('¿Quitar «'+cat.esp[ei].nombre+'» y sus datos?'))return;cat.esp.splice(ei,1);if(cat.esp.length)sumarEsp(cat);else cat.t=vacioT();cambio();pintar();});
   m.querySelectorAll('[data-na]').forEach(c=>c.onchange=()=>{const cat=estado.cats[+c.dataset.na];
     if(c.checked&&cat.t.some(g=>['b','e','c','n'].some(k=>N(g[k])!==null))&&!confirm('Este tipo de personal tiene datos. ¿Marcarlo como «No aplica»? Los datos se conservan pero no se tomarán en cuenta.')){c.checked=false;return;}
     cat.noAplica=c.checked;cambio();pintar();});
@@ -284,13 +335,15 @@ function enlazar(){const m=$('#main');
   m.querySelectorAll('[data-delcat]').forEach(b=>b.onclick=()=>{if(!confirm('¿Quitar este tipo de personal y sus datos?'))return;estado.cats.splice(+b.dataset.delcat,1);cambio();pintar();});
   const ba=$('#bAddCat');if(ba)ba.onclick=()=>{const n=$('#nuevaCat').value.trim();if(!n)return;
     if(estado.cats.some(c=>c.nombre.toLowerCase()===n.toLowerCase())){alert('Ese tipo de personal ya existe.');return;}
-    if(COD!==COD_ENF&&esEnf(n)){alert('El personal de enfermería lo reporta únicamente la Jefatura de Enfermería.');return;}
     estado.cats.push({nombre:n,base:false,noAplica:false,t:vacioT()});cambio();pintar();document.getElementById('cat'+(estado.cats.length-1)).scrollIntoView({behavior:'smooth'});};
   m.querySelectorAll('[data-f]').forEach(i=>{const ev=i.tagName==='SELECT'?'onchange':'oninput';i[ev]=()=>{let v=i.value;if(i.dataset.k==='num'&&v!==''&&Number(v)<0){v='0';i.value='0';}estado.form[+i.dataset.f][i.dataset.k]=v;cambio();};});
+  m.querySelectorAll('input[data-fc]').forEach(i=>i.oninput=()=>{let v=i.value;if(v!==''&&Number(v)<0){v='0';i.value='0';}if(v!==''&&!Number.isInteger(Number(v))){v=String(Math.round(Number(v)));i.value=v;}
+    const f=estado.fcap[+i.dataset.fc];f.t[+i.dataset.t]=v;if(v!==''){estado.sinFormacion=false;const c=$('#chkSinForm');if(c)c.checked=false;}cambio();const td=document.querySelector(`[data-ftot="${i.dataset.fc}"]`);if(td)td.textContent=fmtN(sumF(f));});
   m.querySelectorAll('[data-delf]').forEach(b=>b.onclick=()=>{estado.form.splice(+b.dataset.delf,1);cambio();pintar();});
   const bf=$('#bAddF');if(bf)bf.onclick=()=>{estado.form.push({tipo:'',disc:'',esp:'',grado:'',inst:'',turno:'',num:''});estado.sinFormacion=false;cambio();pintar();};
-  const cs=$('#chkSinForm');if(cs)cs.onchange=()=>{if(cs.checked&&estado.form.length&&!confirm('Hay grupos registrados. ¿Borrarlos e indicar que no hay personal en formación?')){cs.checked=false;return;}
-    estado.sinFormacion=cs.checked;if(cs.checked)estado.form=[];cambio();pintar();};
+  const cs=$('#chkSinForm');if(cs)cs.onchange=()=>{const hay=estado.form.length||estado.fcap.some(f=>f.t.some(v=>N(v)!==null));
+    if(cs.checked&&hay&&!confirm('Hay personal en formación registrado. ¿Borrarlo e indicar que no hay personal en formación?')){cs.checked=false;return;}
+    estado.sinFormacion=cs.checked;if(cs.checked){estado.form=[];estado.fcap.forEach(f=>f.t=vacioF());}cambio();pintar();};
   const st=$('#selTurnoRes');if(st)st.onchange=()=>{window._tRes=+st.value;pintar();};
 }
 
@@ -310,23 +363,28 @@ function bloquear(t){document.getElementById('app').innerHTML=`<div class="bloqu
 $('#bGuardar').onclick=guardar;
 $('#bRecargar').onclick=async()=>{if(!API_URL){msg('Modo de prueba: no hay servidor configurado','err');return;}
   if(sucio&&!confirm('Hay cambios sin guardar. ¿Reemplazarlos con lo último guardado?'))return;
-  try{msg('Leyendo…');const j=await leerRemoto();estado=normalizar(j.estado);sucio=false;guardarLocal();pintar();msg(j.estado?'Cargado · última actualización '+j.actualizado:'Aún no hay datos guardados','ok');}catch(e){msg('No se pudo leer: '+e.message,'err');}};
+  try{msg('Leyendo…');const j=await leerRemoto();PERMITIDAS=j.cats||[];PERMF=j.form||[];try{localStorage.setItem(LS+'_perm',JSON.stringify(PERMITIDAS));localStorage.setItem(LS+'_permf',JSON.stringify(PERMF));}catch(e){}estado=normalizar(j.estado);sucio=false;guardarLocal();pintar();msg(j.estado?'Cargado · última actualización '+j.actualizado:'Aún no hay datos guardados','ok');}catch(e){msg('No se pudo leer: '+e.message,'err');}};
 window.addEventListener('beforeunload',e=>{if(sucio&&API_URL){e.preventDefault();e.returnValue='';}});
 
 (async()=>{
   if(!SERV){bloquear('El enlace no indica un servicio reconocido del organigrama.');return;}
   $('#nomServicio').textContent=SERV.n+' · '+SUBDIR[SERV.s];
   document.title=SERV.n+' · Capital Humano HGR';
-  const local=leerLocal();if(local)estado=normalizar(local);
+  const local=leerLocal();
+  if(API_URL){try{PERMITIDAS=JSON.parse(localStorage.getItem(LS+'_perm')||'[]');PERMF=JSON.parse(localStorage.getItem(LS+'_permf')||'[]');}catch(e){PERMITIDAS=[];PERMF=[];}}
+  estado=normalizar(local||{});
   pintar();
   if(!API_URL){msg(local?'Modo de prueba · borrador recuperado de este navegador':'Modo de prueba · los datos se guardan sólo en este navegador');return;}
   if(!KEY){bloquear('Falta la llave de acceso del servicio en el enlace.');return;}
   try{msg('Conectando…');const j=await leerRemoto();
+    PERMITIDAS=j.cats||[];PERMF=j.form||[];window._cargado=true;try{localStorage.setItem(LS+'_perm',JSON.stringify(PERMITIDAS));localStorage.setItem(LS+'_permf',JSON.stringify(PERMF));}catch(e){}estado=normalizar(local||estado);
     if(j.estado){const rem=Date.parse(j.actualizadoISO||0)||0,loc=local&&local._ts||0;
       if(!local||rem>=loc||!confirm('Este equipo tiene cambios más recientes que lo guardado. ¿Conservar los de este equipo?')){estado=normalizar(j.estado);estado._ts=rem;sucio=false;guardarLocal();}else sucio=true;
       pintar();msg('Conectado · última actualización '+j.actualizado,'ok');}
-    else{if(local&&local._ts)sucio=true;msg('Conectado · todavía no hay datos guardados de este servicio','ok');}
-  }catch(e){if(/no válido|no reconocido/i.test(e.message)){bloquear(e.message+'.');return;}msg('Sin conexión ('+e.message+'). Puede seguir capturando; se guarda en este equipo.','err');}
+    else{if(local&&local._ts)sucio=true;pintar();msg('Conectado · todavía no hay datos guardados de este servicio','ok');}
+  }catch(e){if(/no válido|no reconocido/i.test(e.message)){bloquear(e.message+'.');return;}
+    if(!PERMITIDAS.length){msg('Sin conexión ('+e.message+'). Se necesita internet la primera vez para cargar los tipos de personal de su servicio; oprima Recargar.','err');return;}
+    msg('Sin conexión ('+e.message+'). Puede seguir capturando; se guarda en este equipo.','err');}
 })();
 </script>
 </body>

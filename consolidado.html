@@ -90,11 +90,12 @@ code{font-size:12px;word-break:break-all}
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbz8IazD8XVelcnnrUm_NibFLdSrmChV9uR3jcP0u_8XNnR4zkVx96iJm_SRcmz0ry4/exec';
+const API_URL = '';
 const TURNOS = ['Matutino','Vespertino','Guardia A','Guardia B','SDF Mat','SDF Noct'];
 const CATEGORIAS = ['Cuerpo de gobierno completo','Médicos generales','Médicos especialistas','Médicos estomatólogos','Enfermeras clínicas','Enfermeras especialistas','Trabajadores sociales','Psicólogos','Técnicos en rayos X','Químicos','Técnicos de laboratorio','Biomédicos','Administrativos','Otros'];
 const SUBDIR = {'1.1':'Subdirección Médica','1.2':'Subdirección Administrativa','1.3':'Subdirección de Educación en Salud','1.4':'Subdirección de Planeación y Calidad'};
 const LSK='capHumHGR_admin';
+const FORM_FIJA = ['Residentes de 1.er año','Residentes de 2.º año','Residentes de 3.er año','Residentes de 4.º año','Médicos internos de pregrado (MIP)','Pasantes de enfermería'];
 const $=s=>document.querySelector(s);
 let DATA=null, tab='tipo';
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -109,13 +110,16 @@ function filas(){
   const out=[];
   (DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;
     (e.cats||[]).forEach(c=>{if(c.noAplica)return;
-      if(s.c!=='1.1.10'&&/enfermer/i.test(c.nombre))return; // enfermería sólo la reporta la Jefatura de Enfermería
       (c.t||[]).forEach((g,ti)=>{const b=N(g.b),ev=N(g.e),co=N(g.c),n=N(g.n);
         if(b===null&&ev===null&&co===null&&n===null)return;
         const ex=(b===null&&ev===null&&co===null)?null:(b||0)+(ev||0)+(co||0);
         const d=n===null?null:n-(ex||0);
         out.push({c:s.c,serv:s.n,sub:s.sub,cat:c.nombre,otros:c.nombre==='Otros'?(c.detalle||''):'',ti,turno:TURNOS[ti],b,e:ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});
   return out;}
+function espFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.cats||[]).forEach(c=>{if(c.noAplica||!c.esp)return;c.esp.forEach(x=>{(x.t||[]).forEach((g,ti)=>{const b=N(g.b),ev=N(g.e),co=N(g.c),n=N(g.n);
+  if(b===null&&ev===null&&co===null&&n===null)return;const ex=(b===null&&ev===null&&co===null)?null:(b||0)+(ev||0)+(co||0);const d=n===null?null:n-(ex||0);
+  out.push({c:s.c,serv:s.n,sub:s.sub,esp:x.nombre,ti,turno:TURNOS[ti],b,e:ev,co,ex,n,falt:d===null?null:Math.max(d,0),exc:d===null?null:Math.max(-d,0)});});});});});return out;}
+function fijaFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.fcap||[]).forEach(f=>{(f.t||[]).forEach((v,ti)=>{const n=N(v);if(n===null)return;out.push({c:s.c,serv:s.n,sub:s.sub,tipo:f.nombre,ti,turno:TURNOS[ti],num:n});});});});return out;}
 function formFilas(){const out=[];(DATA.servicios||[]).forEach(s=>{const e=s.estado;if(!e)return;(e.form||[]).forEach(f=>{if(!f.tipo&&N(f.num)===null)return;out.push({c:s.c,serv:s.n,sub:s.sub,...f,num:N(f.num)});});});return out;}
 function filtro(r){const fs=$('#fSub').value,fv=$('#fServ').value,ft=$('#fTurno').value;
   return (!fs||r.sub===fs)&&(!fv||r.c===fv)&&(ft===''||ft==null||String(r.ti)===ft||r.turno===TURNOS[+ft]);}
@@ -128,11 +132,12 @@ const faltCel=t=>t.falt===null?'—':(t.exc?`${t.falt} <small style="color:#8a5a
 /* ---------- pintar ---------- */
 function pintar(){
   const R=filas().filter(filtro), F=formFilas().filter(f=>{const fs=$('#fSub').value,fv=$('#fServ').value,ft=$('#fTurno').value;return (!fs||f.sub===fs)&&(!fv||f.c===fv)&&(ft===''||f.turno===TURNOS[+ft]||f.turno==='Todos los turnos');});
-  const S=servFiltrados(), cap=S.filter(s=>s.estado).length, T=sumar(R), tf=F.reduce((a,f)=>a+(f.num||0),0);
+  const FX=fijaFilas().filter(f=>{const fs=$('#fSub').value,fv=$('#fServ').value,ft=$('#fTurno').value;return (!fs||f.sub===fs)&&(!fv||f.c===fv)&&(ft===''||String(f.ti)===ft);});
+  const S=servFiltrados(), cap=S.filter(s=>s.estado).length, T=sumar(R), tf=F.reduce((a,f)=>a+(f.num||0),0)+FX.reduce((a,f)=>a+f.num,0);
   $('#kpis').innerHTML=[
     ['Servicios con captura',`${cap} / ${S.length}`],['Existentes',fmtN(T.ex)],['Necesidad',fmtN(T.n)],
     ['Faltante',fmtN(T.falt),'rojo'],['% de ocupación',fmtPct(T.ocup)],['En formación',tf]].map(([a,b,c])=>`<div class="kpi ${c||''}"><small>${a}</small><b>${b}</b></div>`).join('');
-  const TABS=[['tipo','Por tipo de personal'],['turno','Faltante por turno'],['serv','Por servicio'],['form','Personal en formación'],['avance','Avance de captura']];
+  const TABS=[['tipo','Por tipo de personal'],['esp','Por especialidad'],['turno','Faltante por turno'],['serv','Por servicio'],['form','Personal en formación'],['avance','Avance de captura']];
   $('#tabs').innerHTML=TABS.map(([k,t])=>`<a data-tab="${k}" class="${k===tab?'act':''}">${t}</a>`).join('');
   document.querySelectorAll('#tabs a').forEach(a=>a.onclick=()=>{tab=a.dataset.tab;pintar();});
   const ft=$('#fTurno').value, lt=ft===''?'Todos los turnos':TURNOS[+ft];
@@ -142,7 +147,15 @@ function pintar(){
     ordenCats(R).forEach(c=>{const rr=R.filter(r=>r.cat===c);const t=sumar(rr);
       h+=`<tr><td class="l">${esc(c)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.e)}</td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td></tr>`;});
     h+=`<tr class="total"><td class="l">Total de personal</td><td>${fmtN(T.b)}</td><td>${fmtN(T.e)}</td><td>${fmtN(T.co)}</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${faltCel(T)}</td><td>${fmtPct(T.ocup)}</td></tr></tbody></table></div>
-    <div class="aviso">El personal de enfermería proviene sólo de la Jefatura de Enfermería. Faltante = suma de lo que falta en cada turno: el excedente de un turno no cubre el déficit de otro (el excedente se muestra aparte). «—» = sin dato.</div>`;}
+    <div class="aviso">Cada servicio captura sólo los tipos de personal que tiene asignados en la hoja «Asignacion». Faltante = suma de lo que falta en cada turno: el excedente de un turno no cubre el déficit de otro (el excedente se muestra aparte). «—» = sin dato.</div>`;}
+  if(tab==='esp'){
+    const E=espFilas().filter(filtro);const nombres=[...new Set(E.map(r=>r.esp))].sort((a,b)=>a.localeCompare(b,'es'));const TE=sumar(E);
+    h=`<h2>Médicos especialistas por especialidad</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())} · incluye subespecialidades registradas por los servicios</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Especialidad</th><th>Base</th><th>Eventuales</th><th>Comisionados a la unidad</th><th>Existentes total</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th><th>Servicios</th></tr></thead><tbody>`;
+    nombres.forEach(n=>{const rr=E.filter(r=>r.esp===n),t=sumar(rr);const sv=[...new Set(rr.map(r=>r.serv.replace(/^Jefatura de /,'')))].join(', ');
+      h+=`<tr><td class="l">${esc(n)}</td><td>${fmtN(t.b)}</td><td>${fmtN(t.e)}</td><td>${fmtN(t.co)}</td><td><b>${fmtN(t.ex)}</b></td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td><td class="l" style="font-size:12.5px">${esc(sv)}</td></tr>`;});
+    if(!nombres.length)h+=`<tr><td colspan="9">Ningún servicio ha desglosado especialidades.</td></tr>`;
+    else h+=`<tr class="total"><td class="l">Total</td><td>${fmtN(TE.b)}</td><td>${fmtN(TE.e)}</td><td>${fmtN(TE.co)}</td><td>${fmtN(TE.ex)}</td><td>${fmtN(TE.n)}</td><td>${faltCel(TE)}</td><td>${fmtPct(TE.ocup)}</td><td></td></tr>`;
+    h+=`</tbody></table></div><div class="aviso">Sólo incluye a los servicios que desglosaron sus Médicos especialistas por especialidad; el total puede ser menor al de «Médicos especialistas» en el concentrado.</div>`;}
   if(tab==='turno'){
     const RR=filas().filter(r=>{const fs=$('#fSub').value,fv=$('#fServ').value;return (!fs||r.sub===fs)&&(!fv||r.c===fv);});
     h=`<h2>Faltante por turno</h2><div class="sub">Existentes / Necesidad y faltante · ${esc(etiquetaAlcance())}</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo de personal</th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
@@ -152,15 +165,23 @@ function pintar(){
   if(tab==='serv'){
     h=`<h2>Por servicio o departamento</h2><div class="sub">${esc(lt)} · clic en el nombre para ver el detalle</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Código</th><th>Servicio / departamento</th><th>Existentes</th><th>Necesidad</th><th>Faltante</th><th>% de ocupación</th><th>En formación</th><th>Estado</th></tr></thead><tbody>`;
     let sub='';S.forEach(s=>{if(s.sub!==sub){sub=s.sub;h+=`<tr class="grupo"><td colspan="8">${esc(sub)}</td></tr>`;}
-      const t=sumar(R.filter(r=>r.c===s.c)), f=F.filter(x=>x.c===s.c).reduce((a,x)=>a+(x.num||0),0);
+      const t=sumar(R.filter(r=>r.c===s.c)), f=F.filter(x=>x.c===s.c).reduce((a,x)=>a+(x.num||0),0)+FX.filter(x=>x.c===s.c).reduce((a,x)=>a+x.num,0);
       h+=`<tr><td>${esc(s.c)}</td><td class="l"><span class="link" data-det="${esc(s.c)}">${esc(s.n)}</span></td><td>${fmtN(t.ex)}</td><td>${fmtN(t.n)}</td><td class="${t.falt>0?'falta':''}">${faltCel(t)}</td><td>${fmtPct(t.ocup)}</td><td>${s.estado?f:'—'}</td><td>${s.estado?'<span class="chip ok">Capturado</span>':'<span class="chip pend">Pendiente</span>'}</td></tr>`;});
     h+=`<tr class="total"><td></td><td class="l">Total</td><td>${fmtN(T.ex)}</td><td>${fmtN(T.n)}</td><td>${faltCel(T)}</td><td>${fmtPct(T.ocup)}</td><td>${tf}</td><td></td></tr></tbody></table></div>`;}
   if(tab==='form'){
     const key=f=>[f.tipo||'—',f.disc||'—',f.esp||'—',f.grado||'—'].join('|');const g={};F.forEach(f=>{const k=key(f);g[k]=(g[k]||0)+(f.num||0);});
-    h=`<h2>Recursos humanos en formación</h2><div class="sub">${esc(lt)} · ${esc(etiquetaAlcance())}</div><h3 style="font-size:15px;color:var(--verde)">Concentrado por tipo, disciplina, especialidad y grado</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo</th><th>Disciplina</th><th>Especialidad / carrera</th><th>Grado</th><th>Personas</th></tr></thead><tbody>`;
+    const FXall=fijaFilas().filter(f=>{const fs=$('#fSub').value,fv=$('#fServ').value;return (!fs||f.sub===fs)&&(!fv||f.c===fv);});
+    const sf=(rr)=>rr.length?rr.reduce((a,x)=>a+x.num,0):'—';
+    h=`<h2>Recursos humanos en formación</h2><div class="sub">${esc(etiquetaAlcance())}</div>
+    <h3 style="font-size:15px;color:var(--verde)">Residentes, internos y pasantes por turno</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo</th>${TURNOS.map(t=>`<th>${t}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${FORM_FIJA.map(n=>`<tr><td class="l">${esc(n)}</td>${TURNOS.map((_,i)=>`<td>${sf(FXall.filter(x=>x.tipo===n&&x.ti===i))}</td>`).join('')}<td><b>${sf(FXall.filter(x=>x.tipo===n))}</b></td></tr>`).join('')}
+    <tr class="total"><td class="l">Total</td>${TURNOS.map((_,i)=>`<td>${sf(FXall.filter(x=>x.ti===i))}</td>`).join('')}<td>${sf(FXall)}</td></tr></tbody></table></div>
+    <h3 style="font-size:15px;color:var(--verde);margin-top:18px">Por servicio</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Servicio</th>${FORM_FIJA.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>
+    ${[...new Set(FXall.map(x=>x.c))].map(c=>{const s=DATA.servicios.find(y=>y.c===c);return `<tr><td class="l">${esc(s?s.n:c)}</td>${FORM_FIJA.map(n=>`<td>${sf(FXall.filter(x=>x.c===c&&x.tipo===n))}</td>`).join('')}</tr>`;}).join('')||`<tr><td colspan="${FORM_FIJA.length+1}">Sin registros.</td></tr>`}</tbody></table></div>
+    <h3 style="font-size:15px;color:var(--verde);margin-top:18px">Otros grupos en formación · ${esc(lt)}</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Tipo</th><th>Disciplina</th><th>Especialidad / carrera</th><th>Grado</th><th>Personas</th></tr></thead><tbody>`;
     Object.keys(g).sort().forEach(k=>{const [a,b,c,d]=k.split('|');h+=`<tr><td class="l">${esc(a)}</td><td class="l">${esc(b)}</td><td class="l">${esc(c)}</td><td>${esc(d)}</td><td><b>${g[k]}</b></td></tr>`;});
     if(!F.length)h+=`<tr><td colspan="5">Sin registros.</td></tr>`;
-    h+=`<tr class="total"><td class="l" colspan="4">Total</td><td>${tf}</td></tr></tbody></table></div>
+    h+=`<tr class="total"><td class="l" colspan="4">Total</td><td>${F.reduce((a,f)=>a+(f.num||0),0)}</td></tr></tbody></table></div>
     <h3 style="font-size:15px;color:var(--verde);margin-top:18px">Detalle por servicio</h3><div class="tabla-scroll"><table class="res"><thead><tr><th>Servicio</th><th>Tipo</th><th>Disciplina</th><th>Especialidad / carrera</th><th>Grado</th><th>Institución</th><th>Turno</th><th>Personas</th></tr></thead><tbody>${F.map(f=>`<tr><td class="l">${esc(f.serv)}</td><td class="l">${esc(f.tipo)}</td><td class="l">${esc(f.disc)}</td><td class="l">${esc(f.esp)}</td><td>${esc(f.grado)}</td><td class="l">${esc(f.inst)}</td><td>${esc(f.turno)}</td><td>${fmtN(f.num)}</td></tr>`).join('')||'<tr><td colspan="8">Sin registros.</td></tr>'}</tbody></table></div>`;}
   if(tab==='avance'){
     h=`<h2>Avance de captura</h2><div class="sub">${cap} de ${S.length} servicios han guardado información</div><div class="tabla-scroll"><table class="res"><thead><tr><th>Código</th><th>Servicio / departamento</th><th>Subdirección</th><th>Responsable</th><th>Última actualización</th><th>Tipos de personal con dato</th><th>Estado</th></tr></thead><tbody>`;
@@ -212,10 +233,14 @@ $('#bExcel').onclick=()=>{
   const det=[['Código','Servicio','Subdirección','Tipo de personal','Especificación (Otros)','Turno','Base','Eventuales','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
   R.forEach(r=>det.push([r.c,r.serv,r.sub,r.cat,r.otros,r.turno,r.b,r.e,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(det),'Detalle por turno');
+  const es=[['Código','Servicio','Subdirección','Especialidad','Turno','Base','Eventuales','Comisionados','Existentes','Necesidad','Faltante','Excedente','% ocupación']];
+  espFilas().forEach(r=>es.push([r.c,r.serv,r.sub,r.esp,r.turno,r.b,r.e,r.co,r.ex,r.n,r.falt,r.exc,r.n&&r.ex!==null?Math.round(r.ex/r.n*1000)/1000:null]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(es),'Especialidades');
   const ps=[['Código','Servicio','Subdirección','Estado','Responsable','Última actualización','Existentes','Necesidad','Faltante','% ocupación','En formación']];
-  DATA.servicios.forEach(s=>{const t=sumar(R.filter(r=>r.c===s.c));ps.push([s.c,s.n,s.sub,s.estado?'Capturado':'Pendiente',s.responsable||'',s.actualizado||'',t.ex,t.n,t.falt,t.ocup===null?null:Math.round(t.ocup*1000)/1000,F.filter(f=>f.c===s.c).reduce((a,f)=>a+(f.num||0),0)]);});
+  DATA.servicios.forEach(s=>{const t=sumar(R.filter(r=>r.c===s.c));ps.push([s.c,s.n,s.sub,s.estado?'Capturado':'Pendiente',s.responsable||'',s.actualizado||'',t.ex,t.n,t.falt,t.ocup===null?null:Math.round(t.ocup*1000)/1000,F.filter(f=>f.c===s.c).reduce((a,f)=>a+(f.num||0),0)+fijaFilas().filter(f=>f.c===s.c).reduce((a,f)=>a+f.num,0)]);});
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ps),'Por servicio');
   const fo=[['Código','Servicio','Subdirección','Tipo','Disciplina','Especialidad / carrera','Grado','Institución','Turno','Personas']];
+  fijaFilas().forEach(f=>fo.push([f.c,f.serv,f.sub,f.tipo,'','','','',f.turno,f.num]));
   F.forEach(f=>fo.push([f.c,f.serv,f.sub,f.tipo,f.disc,f.esp,f.grado,f.inst,f.turno,f.num]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fo),'En formación');
   const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
